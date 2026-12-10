@@ -16,6 +16,9 @@ env:
 jobs:
   train-and-publish:
     runs-on: ubuntu-latest
+    environment:
+      name: railway
+      url: https://churnops-production.up.railway.app
 
     steps:
       - name: Checkout repository
