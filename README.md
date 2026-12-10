@@ -14,7 +14,7 @@ data/raw/                    Training CSV
 ml-folder/ml/src/             ML data, preprocessing, training, evaluation, inference
 ml-folder/ml/tests/           ML unit tests
 ml-folder/ml/models/          Locally generated model and metrics (ignored by Git)
-Dockerfile, compose.yaml       Local container workflow
+Dockerfile, compose.yaml      
 ```
 
 ## Local setup and model artifact
