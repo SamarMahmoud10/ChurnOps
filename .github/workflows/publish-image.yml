@@ -1,4 +1,4 @@
-name: Publish container image
+name: Publish model and container
 
 on:
   push:
@@ -14,12 +14,25 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  publish:
+  train-and-publish:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Train model
+        run: python -m ml.src.train
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -36,6 +49,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,prefix=sha-
 
       - name: Build and push image
         uses: docker/build-push-action@v6

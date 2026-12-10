@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./app/
 COPY ml/ ./ml/
+COPY ml/models/churn_model.pkl ./ml/models/churn_model.pkl
 
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /app/ml/models \
