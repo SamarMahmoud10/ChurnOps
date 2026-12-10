@@ -1,4 +1,4 @@
-# ChurnOps
+# ChurnOps    
 
 Churn prediction project with a scikit-learn training pipeline and a FastAPI inference service. Python 3.11 is the supported runtime.
 
