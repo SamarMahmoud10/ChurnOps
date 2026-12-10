@@ -8,7 +8,7 @@ from pathlib import Path
 ML_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ML_ROOT.parents[1]
 RAW_DATA_PATH = Path(
-    os.getenv("RAW_DATA_PATH", REPO_ROOT / "data" / "raw" / "Telco-Customer-Churn.csv")
+    os.getenv("RAW_DATA_PATH", REPO_ROOT / "ChurnOps" / "data" / "raw" / "Telco-Customer-Churn.csv")
 )
 MODEL_PATH = Path(os.getenv("MODEL_PATH", ML_ROOT / "models" / "churn_model.pkl"))
 METRICS_PATH = Path(os.getenv("METRICS_PATH", ML_ROOT / "models" / "metrics.json"))
