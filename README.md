@@ -1,122 +1,43 @@
-# ChurnKops 
+# ChurnOps
 
-ChurnKops is an end-to-end Machine Learning project designed to predict customer churn, heavily focused on a production-ready MLOps architecture. While the underlying Machine Learning model is intentionally straightforward, the primary emphasis is on automated workflows, reproducible pipelines, continuous integration, containerization, and orchestration.
+Churn prediction project with a scikit-learn training pipeline and a FastAPI inference service. Python 3.11 is the supported runtime.
 
----
+## Free hosting recommendation
 
-##  Architecture & Project Structure
+For a first learning deployment, use a **Render Free web service** built from this Dockerfile. Render currently offers free web services, with free-tier limits including sleep after inactivity; the first request after sleep can be delayed. Review the [current Render free instance limitations](https://render.com/docs/free) before deploying. This is suitable for a demo, not an always-on production service. Select the Docker runtime, use this repository as the build context, and configure port detection or `API_PORT` as required by the platform.
 
-The project is structured to decouple the core Machine Learning experiment/logic from the operational and infrastructure layers (DevOps/MLOps):
+## Structure
 
 ```text
-ChurnKops/
-│
-├── ml/                      # Machine Learning Core (Claude's Domain)
-│   ├── src/                 # Training, preprocessing, and inference scripts
-│   ├── tests/               # Unit tests for ML code
-│   ├── models/              # Serialized model artifacts (.pkl / .onnx)
-│   └── requirements.txt     # ML-specific dependencies
-│
-├── tests/                   # Integration Testing Layer
-│   └── integration/         # API and end-to-end integration tests
-│
-├── Dockerfile               # Multi-stage production Docker image
-├── docker-compose.yml       # Local orchestration for API and tools
-├── .dockerignore            # Docker exclusion rules
-├── .env.example             # Template for environment variables
-├── README.md                # Project documentation
-│
-├── .github/                 # CI/CD Automation Layer (Your DevOps Domain)
-│   └── workflows/
-│       ├── ci.yml           # Runs unit/integration tests and linting
-│       ├── security.yml     # Code and dependency vulnerability scanning
-│       └── docker.yml       # Builds and pushes Docker images to registry
-│
-└── k8s/                     # Infrastructure Deployment (Optional)
-    ├── deployment.yaml      # Kubernetes deployment specs
-    └── service.yaml         # Kubernetes service definitions
+app/                         FastAPI application and request/response schemas
+data/raw/                    Training CSV
+ml-folder/ml/src/             ML data, preprocessing, training, evaluation, inference
+ml-folder/ml/tests/           ML unit tests
+ml-folder/ml/models/          Locally generated model and metrics (ignored by Git)
+Dockerfile, compose.yaml       Local container workflow
 ```
 
-### Key Attributes Used for Prediction:
-* **Tenure:** Number of months the customer has stayed with the company.
-* **Contract Type:** Month-to-month, one year, or two years.
-* **Internet Service:** Fiber optic, DSL, or no internet.
-* **Monthly Charges & Total Charges:** Financial metrics per user.
-* **Other Demographics:** Additional customer features.
+## Local setup and model artifact
 
----
-
-##  Running Locally
-
-### Prerequisites
-* Python 3.10+
-* Docker & Docker Compose
-
-### Setup
-1. Clone the repository and navigate to the root directory.
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On WSL/Linux
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r ml/requirements.txt
-   ```
-
----
-
-## 🐳 Docker
-
-The project uses a production-ready `Dockerfile` to containerize the inference API:
 ```bash
-# Build the image
-docker build -t churnkops-api .
-
-# Run the container
-docker run -p 8000:8000 --env-file .env churnkops-api
+python -m venv .venv
+# activate .venv, then:
+python -m pip install -r requirements.txt
+python -m ml.src.train
+uvicorn app.main:app --reload --port 8000
 ```
 
----
+Run those commands from the repository root. Training reads `data/raw/Telco-Customer-Churn.csv`, then writes `ml-folder/ml/models/churn_model.pkl` and `metrics.json`. Model files are intentionally ignored by Git. For deployment, train and promote a specific artifact separately, then provide it to the service at `MODEL_PATH`. The local Compose setup mounts the models directory read-only at `/models`.
 
-##  Environment Variables
+## API
 
-Copy the template to create your local configurations:
-```bash
-cp .env.example .env
-```
-Key configurations include:
-* `MODEL_PATH`: Location of the serialized model artifact.
-* `API_PORT`: Port for exposing the inference service.
-* `ENV`: Environment switch (`development`, `production`).
+- `GET /health` checks that the process responds.
+- `GET /ready` checks that the model can be loaded.
+- `POST /predict` accepts `{ "records": [{ ...customer feature fields... }] }` and returns `{ "predictions": [...] }`.
+- `GET /docs` provides the interactive OpenAPI page.
 
----
+Example payload fields: `gender`, `SeniorCitizen`, `Partner`, `Dependents`, `tenure`, `PhoneService`, `MultipleLines`, `InternetService`, `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies`, `Contract`, `PaperlessBilling`, `PaymentMethod`, `MonthlyCharges`, and `TotalCharges`.
 
-##  CI/CD Pipeline
+## Configuration
 
-Automated with GitHub Actions under `.github/workflows/`:
-* **CI (`ci.yml`):** Automatically triggers on PRs to run `pytest` covering both `ml/tests/` and `tests/integration/`.
-* **Docker (`docker.yml`):** Automatically builds the container on successful merges to the `main` branch.
-
----
-
-##  Security Scanning
-
-Managed via `security.yml` in GitHub Actions:
-* Utilizes tools like **Bandit** for Python static code analysis.
-* Employs **Trivy** or GitHub's native Dependabot for scanning Docker layer vulnerabilities and dependency leaks.
-
----
-
-##  Deployment
-
-Deployment manifests are located in the `k8s/` folder:
-* Supports smooth rollouts on Kubernetes clusters using rolling updates.
-* Exposes the inference service securely using K8s Services/Ingress.
-
----
-
-##  Monitoring
-
-*(Future Scope)* 
-Designed to monitor data drift and model performance metrics in production, feeding logs into tools like Prometheus or specialized MLOps monitoring frameworks.
+ML settings include `RAW_DATA_PATH`, `MODEL_PATH`, `METRICS_PATH`, `MODEL_TYPE`, `RANDOM_STATE`, and `TEST_SIZE`. Do not commit credentials in environment files.
